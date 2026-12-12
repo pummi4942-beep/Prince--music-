@@ -1,0 +1,267 @@
+HTML
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+<title>Prince Music</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080808;color:white;
+ font-family:Arial,sans-serif;padding:20px;
+}
+header{text-align:center;margin:15px 0 30px}
+.logo{font-size:30px;font-weight:bold;letter-spacing:3px}
+.logo span{color:#b45aff}
+.sub{color:#999;font-size:12px;letter-spacing:4px;margin-top:8px}
+h3{margin-top:28px}
+.player{
+ background:linear-gradient(145deg,#251037,#101010);
+ border:1px solid #542b70;border-radius:25px;
+ padding:22px;text-align:center;
+}
+.cover{
+ width:220px;height:220px;margin:5px auto 22px;
+ border-radius:22px;
+ background:linear-gradient(135deg,#7216a8,#090909);
+ display:flex;align-items:center;justify-content:center;
+ font-size:85px;box-shadow:0 0 35px #a855f755;
+}
+#song{font-size:20px;font-weight:bold;overflow-wrap:anywhere}
+#artist{color:#aaa;margin-top:8px;font-size:13px}
+input[type=range]{width:100%;accent-color:#b45aff}
+.times{display:flex;justify-content:space-between;color:#aaa;font-size:12px}
+.controls{display:flex;justify-content:center;align-items:center;gap:28px;margin:25px 0}
+button{color:white;border:0;cursor:pointer}
+.control{background:none;font-size:28px}
+.play{
+ width:65px;height:65px;border-radius:50%;
+ background:#a855f7;font-size:25px;
+}
+.action{
+ width:100%;padding:16px;border-radius:15px;
+ background:#a855f7;font-size:16px;font-weight:bold;
+ margin:15px 0;
+}
+.songitem{
+ background:#191919;padding:15px;border-radius:14px;
+ display:flex;align-items:center;gap:12px;margin:10px 0;
+}
+.songname{flex:1;min-width:0;overflow-wrap:anywhere}
+.songitem button{background:none;font-size:20px}
+.heart{color:#ec65ed}
+.tabs{display:flex;justify-content:space-around;margin-top:25px;color:#c68cff}
+footer{text-align:center;color:#888;margin:30px 0;font-size:12px}
+#files{display:none}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">👑 PRINCE <span>MUSIC</span></div>
+ <div class="sub">YOUR MUSIC. YOUR WORLD.</div>
+</header>
+
+<h3>🎵 NOW PLAYING</h3>
+
+<div class="player">
+ <div class="cover">🎧</div>
+ <div id="song">No Song Selected</div>
+ <div id="artist">Prince Music Player</div>
+
+ <div style="margin-top:25px">
+  <input id="progress" type="range" min="0" max="100" value="0">
+  <div class="times">
+   <span id="current">0:00</span>
+   <span id="duration">0:00</span>
+  </div>
+ </div>
+
+ <div class="controls">
+  <button class="control" onclick="previous()">⏮</button>
+  <button class="play" id="playBtn" onclick="togglePlay()">▶</button>
+  <button class="control" onclick="next()">⏭</button>
+ </div>
+</div>
+
+<input type="file" id="files" accept="audio/*" multiple>
+
+<button class="action" onclick="document.getElementById('files').click()">
+ ＋ ADD SONGS FROM PHONE
+</button>
+
+<h3>❤️ MY MUSIC</h3>
+<div id="playlist">
+ <p style="color:#888">अभी कोई गाना नहीं चुना गया।</p>
+</div>
+
+<h3>❤️ FAVORITES</h3>
+<div id="favorites">
+ <p style="color:#888">आपके पसंदीदा गाने यहाँ आएँगे।</p>
+</div>
+
+<div class="tabs">
+ <span>⌂ Home</span>
+ <span>♫ Music</span>
+ <span>♥ Favorites</span>
+</div>
+
+<footer>MADE WITH ❤️ BY PRINCE</footer>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+const audio=document.getElementById("audio");
+const files=document.getElementById("files");
+const playlist=document.getElementById("playlist");
+const favList=document.getElementById("favorites");
+const progress=document.getElementById("progress");
+
+let songs=[];
+let currentIndex=-1;
+let favorites=new Set();
+
+function formatTime(s){
+ if(!Number.isFinite(s))return "0:00";
+ return Math.floor(s/60)+":"+
+ String(Math.floor(s%60)).padStart(2,"0");
+}
+
+files.addEventListener("change",()=>{
+ Array.from(files.files).forEach(file=>{
+  if(file.type.startsWith("audio/")){
+   songs.push({
+    name:file.name.replace(/\.[^/.]+$/,""),
+    url:URL.createObjectURL(file)
+   });
+  }
+ });
+ render();
+ if(currentIndex===-1&&songs.length)playSong(0);
+ files.value="";
+});
+
+function playSong(i){
+ if(i<0||i>=songs.length)return;
+ currentIndex=i;
+ audio.src=songs[i].url;
+
+ document.getElementById("song").textContent=songs[i].name;
+ document.getElementById("artist").textContent="Prince Music";
+
+ audio.play().catch(()=>{});
+ render();
+ updateMedia();
+}
+
+function togglePlay(){
+ if(currentIndex===-1){
+  files.click();
+  return;
+ }
+ if(audio.paused)audio.play().catch(()=>{});
+ else audio.pause();
+}
+
+function next(){
+ if(songs.length)playSong((currentIndex+1)%songs.length);
+}
+function previous(){
+ if(songs.length)playSong((currentIndex-1+songs.length)%songs.length);
+}
+
+function render(){
+ playlist.innerHTML="";
+ favList.innerHTML="";
+
+ if(!songs.length){
+  playlist.innerHTML='<p style="color:#888">कोई गाना नहीं है।</p>';
+  return;
+ }
+
+ songs.forEach((s,i)=>{
+  const item=document.createElement("div");
+  item.className="songitem";
+
+  const play=document.createElement("button");
+  play.textContent=i===currentIndex?"🎵":"▶";
+  play.onclick=()=>playSong(i);
+
+  const name=document.createElement("div");
+  name.className="songname";
+  name.textContent=s.name;
+  name.onclick=()=>playSong(i);
+
+  const heart=document.createElement("button");
+  heart.className="heart";
+  heart.textContent=favorites.has(i)?"♥":"♡";
+  heart.onclick=()=>{
+   if(favorites.has(i))favorites.delete(i);
+   else favorites.add(i);
+   render();
+  };
+
+  item.append(play,name,heart);
+  playlist.appendChild(item);
+
+  if(favorites.has(i)){
+   const f=document.createElement("div");
+   f.className="songitem";
+   f.textContent="❤️ "+s.name;
+   f.onclick=()=>playSong(i);
+   favList.appendChild(f);
+  }
+ });
+
+ if(!favorites.size){
+  favList.innerHTML='<p style="color:#888">अभी कोई पसंदीदा गाना नहीं है।</p>';
+ }
+}
+
+audio.addEventListener("timeupdate",()=>{
+ if(audio.duration){
+  progress.value=audio.currentTime/audio.duration*100;
+ }
+ document.getElementById("current").textContent=formatTime(audio.currentTime);
+ document.getElementById("duration").textContent=formatTime(audio.duration);
+});
+
+progress.addEventListener("input",()=>{
+ if(audio.duration)audio.currentTime=progress.value/100*audio.duration;
+});
+
+audio.addEventListener("ended",next);
+
+audio.addEventListener("play",()=>{
+ document.getElementById("playBtn").textContent="Ⅱ";
+});
+audio.addEventListener("pause",()=>{
+ document.getElementById("playBtn").textContent="▶";
+});
+
+function updateMedia(){
+ if(!("mediaSession" in navigator))return;
+ if(!("MediaMetadata" in window))return;
+
+ navigator.mediaSession.metadata=new MediaMetadata({
+  title:songs[currentIndex].name,
+  artist:"Prince Music",
+  album:"My Music"
+ });
+
+ navigator.mediaSession.setActionHandler("play",()=>audio.play());
+ navigator.mediaSession.setActionHandler("pause",()=>audio.pause());
+ navigator.mediaSession.setActionHandler("nexttrack",next);
+ navigator.mediaSession.setActionHandler("previoustrack",previous);
+}
+
+render();
+</script>
+
+</body>
+</html>
